@@ -37,7 +37,7 @@ function model(width) {
     });
     output.forEach((v,i) => {output[i] -= rate*error*h[i];});
   }
-  return {step, predict:x => forward(x).p};
+  return {hidden, output, step, predict:x => forward(x).p};
 }
 self.onmessage = ({data:{width}}) => {
   const models = [model(0),model(width)];
@@ -48,6 +48,11 @@ self.onmessage = ({data:{width}}) => {
     return s-Math.log(y?p:1-p);
   },0)/examples.length);
   const start = losses();
+  const history = [];
+  function capture(epoch, loss) {
+    history.push({epoch, loss, hidden:models[1].hidden.map(w=>w.slice()), output:models[1].output.slice()});
+  }
+  capture(0,start);
   for (let epoch=1;epoch<=60;epoch++) {
     for(let i=examples.length-1;i>0;i--) {
       const j=Math.floor(rng()*(i+1));
@@ -55,11 +60,14 @@ self.onmessage = ({data:{width}}) => {
     }
     const rate=.035/(1+epoch/30);
     for(const [x,y] of examples) for(const m of models) m.step(x,y,rate);
-    if(epoch%5===0) self.postMessage({epoch});
+    if(epoch%5===0) {
+      capture(epoch,losses());
+      self.postMessage({epoch});
+    }
   }
   const records = test.map(row => ({row, probabilities:models.map(m=>m.predict(inputs(row)))}));
   const correct = models.map((_,i)=>records.filter(r=>+(r.probabilities[i]>=.5)===r.row[1]).length);
   const curves = [0,1].map(sex => [1,2,3].map(cls => Array.from({length:81},(_,age)=>
     models.map(m=>m.predict(inputs([0,0,cls,sex,age]))))));
-  self.postMessage({records,correct,curves,start,end:losses(),width});
+  self.postMessage({records,correct,curves,start,end:history[history.length-1].loss,width,history});
 };
