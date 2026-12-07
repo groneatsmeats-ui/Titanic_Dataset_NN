@@ -42,7 +42,7 @@ el('train').onclick=()=>{
   function failed(){finish();el('status').textContent='Training could not start. Reload the Pages site and try again.';}
   el('train').disabled=true;el('width').disabled=true;el('results').hidden=true;
   el('status').textContent='Learning from 713 passenger records…';
-  try{worker=new Worker('training.js');}catch(e){failed();return;}
+  try{worker=new Worker('training.js?v=charts1');}catch(e){failed();return;}
   worker.onerror=failed;
   worker.onmessage=({data})=>{
     if(data.epoch){el('status').textContent='Training pass '+data.epoch+' of 60';return;}
@@ -64,3 +64,4 @@ el('miss').onclick=()=>{
   el('outcome').textContent='The network classified every held-out passenger correctly.';
 };
 el('reveal').onclick=()=>{el('outcome').textContent='Recorded outcome: '+(result.records[index].row[1]?'survived.':'did not survive.');el('reveal').disabled=true;};
+
